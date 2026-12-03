@@ -1,0 +1,72 @@
+# ЛР2. Мультиконтейнерне середовище:
+#   web     — веб-додаток Notes App (Flask + Gunicorn), образ збирається з ../app/Dockerfile
+#   db      — сервер БД PostgreSQL, до якого звертається web
+#   pgadmin — менеджер БД (веб-інтерфейс для керування PostgreSQL)
+# Усі контейнери з'єднані власною мережею notes-net (bridge).
+# Контейнери звертаються один до одного за іменами сервісів (DNS Docker): web -> db:5432
+
+name: notes
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: notes-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-notes}
+      POSTGRES_USER: ${DB_USER:-notes}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-notes}
+    volumes:
+      - db-data:/var/lib/postgresql/data      # дані БД зберігаються між перезапусками
+    ports:
+      - "${DB_HOST_PORT:-5434}:5432"          # відкрито на хост — для середнього рівня (додаток на хості)
+    networks:
+      - notes-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-notes} -d ${DB_NAME:-notes}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: ../app
+    image: notes-app:1.0
+    container_name: notes-web
+    restart: unless-stopped
+    environment:
+      DB_HOST: db                             # ім'я сервісу = DNS-ім'я в мережі notes-net
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-notes}
+      DB_USER: ${DB_USER:-notes}
+      DB_PASSWORD: ${DB_PASSWORD:-notes}
+    ports:
+      - "${WEB_PORT:-8080}:5000"
+    depends_on:
+      db:
+        condition: service_healthy            # web стартує лише коли БД готова
+    networks:
+      - notes-net
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: notes-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    volumes:
+      - ./pgadmin-servers.json:/pgadmin4/servers.json:ro   # сервер "notes-db" підключено автоматично
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    depends_on:
+      - db
+    networks:
+      - notes-net
+
+networks:
+  notes-net:
+    driver: bridge
+
+volumes:
+  db-data:

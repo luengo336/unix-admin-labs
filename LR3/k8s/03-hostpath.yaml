@@ -1,0 +1,51 @@
+# ---------------------------------------------------------------
+# Високий рівень: volume типу hostPath (на рівні ноди).
+# Два РІЗНІ поди на одній ноді використовують одну директорію ноди
+# /tmp/notes-shared:
+#   log-writer — щоп'ять секунд дописує рядок у /data/shared.log
+#   log-reader — читає цей файл з іншого поду і показує в журналі
+# ---------------------------------------------------------------
+apiVersion: v1
+kind: Pod
+metadata:
+  name: log-writer
+  namespace: notes
+  labels: { app: log-writer }
+spec:
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command: ["sh", "-c", "i=0; while true; do i=$((i+1)); echo \"$(date '+%F %T') writer[$HOSTNAME] message #$i\" >> /data/shared.log; sleep 5; done"]
+      resources:
+        limits: { cpu: 50m, memory: 16Mi }
+      volumeMounts:
+        - name: node-dir
+          mountPath: /data
+  volumes:
+    - name: node-dir
+      hostPath:
+        path: /tmp/notes-shared
+        type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: log-reader
+  namespace: notes
+  labels: { app: log-reader }
+spec:
+  containers:
+    - name: reader
+      image: busybox:1.36
+      command: ["sh", "-c", "tail -F /data/shared.log 2>/dev/null | while read -r l; do echo \"reader[$HOSTNAME] got: $l\"; done"]
+      resources:
+        limits: { cpu: 50m, memory: 16Mi }
+      volumeMounts:
+        - name: node-dir
+          mountPath: /data
+          readOnly: true
+  volumes:
+    - name: node-dir
+      hostPath:
+        path: /tmp/notes-shared
+        type: DirectoryOrCreate

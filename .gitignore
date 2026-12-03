@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.db
+venv/
+.venv-host/
+LR1/long_names_*.txt

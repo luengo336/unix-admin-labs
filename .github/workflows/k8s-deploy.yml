@@ -1,0 +1,35 @@
+# ЛР3, п.9 (100 балів): CI/CD — при кожному push у main GitHub Actions
+# піднімає тимчасовий Kubernetes-кластер (kind), запускає скрипт
+# LR3/deploy-k8s.sh та перевіряє, що все працює.
+name: k8s-deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Отримати код
+        uses: actions/checkout@v4
+
+      - name: Створити кластер Kubernetes (kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: notes
+
+      - name: Розгорнути додаток скриптом
+        run: |
+          chmod +x LR3/deploy-k8s.sh
+          ./LR3/deploy-k8s.sh up
+
+      - name: Перевірити роботу
+        run: ./LR3/deploy-k8s.sh test
+
+      - name: Діагностика при помилці
+        if: failure()
+        run: |
+          kubectl get all -n notes
+          kubectl describe pods -n notes | tail -80

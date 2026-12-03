@@ -1,0 +1,5 @@
+# Окремий простір імен для всіх об'єктів лабораторної
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: notes
