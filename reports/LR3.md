@@ -457,6 +457,8 @@ jobs:
           kubectl describe pods -n notes | tail -80
 ```
 
+Успішний запуск: https://github.com/luengo336/unix-admin-labs/actions/runs/47229274307
+
 > **[Скріншот 7]** — вкладка Actions на GitHub з успішним запуском
 
 ## Висновки
@@ -464,4 +466,4 @@ jobs:
 Встановлено Docker, kubectl та minikube. Веб-додаток і БД розгорнуто в кластері Kubernetes у різних
 подах; налаштовано обмін даними між контейнерами одного поду (emptyDir), між подами на ноді
 (hostPath) та взаємодію сервісів через Service. Розгортання автоматизовано скриптом і CI/CD-конвеєром
-GitHub Actions. Посилання на GitHub: <посилання>.
+GitHub Actions. Посилання на GitHub: https://github.com/luengo336/unix-admin-labs.

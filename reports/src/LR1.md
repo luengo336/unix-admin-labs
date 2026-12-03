@@ -92,7 +92,7 @@ $ ./long_names.sh /etc abc
 
 Команди:
 ```bash
-git clone <посилання на репозиторій> && cd Unix-admin-labs/LR1
+git clone https://github.com/luengo336/unix-admin-labs.git && cd Unix-admin-labs/LR1
 chmod +x deploy.sh
 sudo ./deploy.sh all        # install + deploy
 sudo ./deploy.sh status
@@ -124,4 +124,4 @@ sudo ./deploy.sh undeploy
 `find`, `for`, `sort` та `tee`, з обробкою помилкових параметрів. Розгорнуто веб-сервер Nginx та
 клієнт-серверний додаток Notes App; процес розгортання/згортання повністю автоматизовано
 bash-скриптом `deploy.sh` (встановлення пакетів, systemd-сервіс, reverse proxy, перевірка роботи).
-Код проекту та скрипти розміщено на GitHub: <посилання>.
+Код проекту та скрипти розміщено на GitHub: https://github.com/luengo336/unix-admin-labs.
