@@ -42,6 +42,10 @@ def convert(md_path):
             continue
         elif m := re.match(r"!\[(.*)\]\((.+)\)", line):
             img = md_path.parent / m.group(2)
+            if not img.exists():
+                p = doc.add_paragraph(); r = p.add_run(f"[Тут має бути скріншот: {m.group(1)} — файл reports/{m.group(2)}]")
+                r.italic = True; r.font.color.rgb = RGBColor(0xC0, 0x30, 0x30)
+                i += 1; continue
             pic = doc.add_paragraph(); pic.alignment = WD_ALIGN_PARAGRAPH.CENTER
             pic.add_run().add_picture(str(img), width=Cm(16.5))
             cap = doc.add_paragraph(); cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
