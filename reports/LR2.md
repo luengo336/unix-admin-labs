@@ -29,9 +29,9 @@
 2. Запуск контейнера: `docker run -d --name notes-single -p 8090:5000 -e SQLITE_PATH=/tmp/notes.db notes-app:1.0`
 3. Або однією командою скрипта: `./run.sh single`, перевірка: `http://localhost:8090`
 
-> **[Скріншот 1]** — `docker build` (успішна збірка)
-> **[Скріншот 2]** — `docker images` та `docker ps`
-> **[Скріншот 3]** — додаток у браузері `http://localhost:8090`
+![Рис. 2.1 — `docker build` (успішна збірка)](screenshots/LR2/01_build.png)
+![Рис. 2.2 — `docker images` та `docker ps`](screenshots/LR2/02_images_ps.png)
+![Рис. 2.3 — додаток у браузері `http://localhost:8090`](screenshots/LR2/03_single_ui.png)
 
 ### Лістинг `app/Dockerfile`
 
@@ -88,13 +88,10 @@ CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "app:app"]
 2. створює віртуальне середовище Python на хості та встановлює залежності;
 3. запускає `app.py` на хості зі змінними `DB_HOST=localhost DB_PORT=5434` — додаток на ПК працює з БД у контейнері.
 
-Перевірка: нотатка, додана додатком на хості (`http://localhost:5000`), зберігається в БД контейнера:
-```
-$ curl -X POST -H "Content-Type: application/json" -d '{"text":"from host app"}' localhost:5000/api/notes
-{"status":"created"}
-```
+Перевірка: нотатки, додані додатком на хості (`http://localhost:5000`), зберігаються в БД контейнера (рис. 2.4a, 2.4b).
 
-> **[Скріншот 4]** — запуск `./run.sh host` та додаток на `http://localhost:5000`
+![Рис. 2.4a — запуск `./run.sh host` та додаток на `http://localhost:5000`](screenshots/LR2/04_host.png)
+![Рис. 2.4b — запуск `./run.sh host` та додаток на `http://localhost:5000`](screenshots/LR2/04b_host_ui.png)
 
 ## 4. Високий рівень: docker compose (3 контейнери + мережа)
 
@@ -106,25 +103,11 @@ $ curl -X POST -H "Content-Type: application/json" -d '{"text":"from host app"}'
 ./run.sh down
 ```
 
-Результат `./run.sh status`:
-```
-NAME            IMAGE                STATUS                  PORTS
-notes-db        postgres:16-alpine   Up (healthy)            0.0.0.0:5434->5432/tcp
-notes-pgadmin   dpage/pgadmin4:8     Up                      0.0.0.0:5050->80/tcp
-notes-web       notes-app:1.0        Up (healthy)            0.0.0.0:8080->5000/tcp
+Результат `./run.sh status` (рис. 2.6): усі три контейнери запущені, підключені до мережі `notes_notes-net`, контейнер `web` бачить `db:5432`.
 
-Мережа notes_notes-net:
-notes-web -> 172.19.0.4/16
-notes-pgadmin -> 172.19.0.3/16
-notes-db -> 172.19.0.2/16
-Перевірка зв'язку web -> db всередині мережі:
-  web бачить db:5432 ✅
-{"host":"01fff56bbbd9","status":"ok"}
-```
-
-> **[Скріншот 5]** — `./run.sh up`
-> **[Скріншот 6]** — `./run.sh status`
-> **[Скріншот 7]** — додаток `http://localhost:8080`
+![Рис. 2.5 — `./run.sh up`](screenshots/LR2/05_up.png)
+![Рис. 2.6 — `./run.sh status`](screenshots/LR2/06_status.png)
+![Рис. 2.7 — додаток `http://localhost:8080`](screenshots/LR2/07_compose_ui.png)
 > **[Скріншот 8]** — pgAdmin `http://localhost:5050`: сервер notes-db, таблиця `notes` з даними
 
 ### Лістинг `LR2/docker-compose.yml`
@@ -187,6 +170,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
       PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"   # без запиту майстер-пароля (навчальний стенд)
     volumes:
       - ./pgadmin-servers.json:/pgadmin4/servers.json:ro   # сервер "notes-db" підключено автоматично
     ports:

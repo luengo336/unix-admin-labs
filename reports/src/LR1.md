@@ -31,26 +31,11 @@
 
 ### 1.3 Результати виконання
 
-```
-$ ./long_names.sh /tmp/t 10 result.txt
-Пошук у: /tmp/t
-Мінімальна довжина імені: > 10 символів
------------------------------------------------
-/tmp/t/my dir/a_very_long_file_name_with_spaces in it.txt
-/tmp/t/zz_another_really_long_filename.log
------------------------------------------------
-Знайдено файлів: 2
-Результат також збережено у файл: /tmp/r2.txt
+Результати виконання скрипта з коректними та помилковими параметрами наведено на рис. 1.1–1.3.
 
-$ ./long_names.sh /nope 5
-Помилка: '/nope' не є директорією або не існує
-$ ./long_names.sh /etc abc
-Помилка: 'abc' не є натуральним числом
-```
-
-> **[Скріншот 1]** — виконання скрипта з коректними параметрами
-> **[Скріншот 2]** — реакція на помилкові параметри
-> **[Скріншот 3]** — вміст файлу-результату (`cat result.txt`)
+![Рис. 1.1 — виконання скрипта з коректними параметрами](screenshots/LR1/01_long_names.png)
+![Рис. 1.2 — реакція на помилкові параметри](screenshots/LR1/02_errors.png)
+![Рис. 1.3 — вміст файлу-результату (`cat result.txt`)](screenshots/LR1/03_result_file.png)
 
 ---
 
@@ -99,10 +84,10 @@ sudo ./deploy.sh status
 sudo ./deploy.sh undeploy
 ```
 
-> **[Скріншот 4]** — виконання `sudo ./deploy.sh all`
-> **[Скріншот 5]** — `sudo ./deploy.sh status` (Nginx та сервіс працюють)
-> **[Скріншот 6]** — UI додатку у браузері `http://localhost/` з кількома нотатками
-> **[Скріншот 7]** — `sudo ./deploy.sh undeploy`
+![Рис. 1.4 — виконання `sudo ./deploy.sh all`](screenshots/LR1/04_deploy.png)
+![Рис. 1.5 — `sudo ./deploy.sh status` (Nginx та сервіс працюють)](screenshots/LR1/05_status.png)
+![Рис. 1.6 — UI додатку у браузері `http://localhost/` з кількома нотатками](screenshots/LR1/06_ui.png)
+![Рис. 1.7 — `sudo ./deploy.sh undeploy`](screenshots/LR1/07_undeploy.png)
 
 ### 2.4 Лістинг скрипта розгортання `LR1/deploy.sh`
 

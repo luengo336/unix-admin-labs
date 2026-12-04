@@ -1,7 +1,7 @@
 """Перетворює зібрані звіти reports/LR*.md у Word (.docx). Запуск: python reports/to_docx.py"""
 import re, pathlib
 from docx import Document
-from docx.shared import Pt, RGBColor
+from docx.shared import Pt, RGBColor, Cm
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 def add_inline(p, text):
@@ -40,6 +40,13 @@ def convert(md_path):
                     for r in cell.paragraphs[0].runs:
                         r.font.size = Pt(11); r.bold = r.bold or ri == 0
             continue
+        elif m := re.match(r"!\[(.*)\]\((.+)\)", line):
+            img = md_path.parent / m.group(2)
+            pic = doc.add_paragraph(); pic.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            pic.add_run().add_picture(str(img), width=Cm(16.5))
+            cap = doc.add_paragraph(); cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            add_inline(cap, m.group(1))
+            for r in cap.runs: r.font.size = Pt(12); r.italic = True
         elif m := re.match(r"(#+) (.*)", line):
             h = doc.add_heading(m.group(2), level=min(len(m.group(1)), 3))
             if len(m.group(1)) == 1: h.alignment = WD_ALIGN_PARAGRAPH.CENTER

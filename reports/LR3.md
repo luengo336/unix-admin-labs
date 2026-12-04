@@ -34,6 +34,11 @@
 
 ## 2. Встановлення ПЗ
 
+Як контейнеризатор використано **Docker Desktop**, як оркестратор — **Kubernetes, вбудований у Docker Desktop**
+(Settings → Kubernetes → Enable Kubernetes; одновузловий кластер `docker-desktop`, вузол `desktop-control-plane`).
+Утиліта `kubectl` входить до складу Docker Desktop. Доступ до Docker має поточний користувач (не тільки адміністратор).
+Скрипт `deploy-k8s.sh` також підтримує minikube та kind. Варіант встановлення на Ubuntu (minikube):
+
 ```bash
 # Docker
 sudo apt-get update && sudo apt-get install -y docker.io
@@ -49,14 +54,14 @@ minikube start --driver=docker
 minikube addons enable metrics-server
 ```
 
-> **[Скріншот 1]** — `docker version`, `kubectl version`, `minikube version`
-> **[Скріншот 2]** — `minikube start`, `kubectl get nodes`
+![Рис. 3.1 — версії Docker та kubectl, стан Kubernetes у Docker Desktop](screenshots/LR3/01_versions.png)
+![Рис. 3.2 — контекст кластера та вузол `kubectl get nodes`](screenshots/LR3/02_nodes.png)
 
 ## 3. Послідовність конфігурування та запуску
 
 1. Сервіси попередньо запущено локально через Docker Compose (ЛР2: `../LR2/run.sh up`).
 2. Збірка образу: `docker build -t notes-app:1.0 ../app`.
-3. Імпорт образу в кластер: `minikube image load notes-app:1.0`.
+3. Імпорт образу в кластер: для Docker Desktop — `docker save notes-app:1.0 | docker exec -i desktop-control-plane ctr -n k8s.io images import -` (для minikube — `minikube image load notes-app:1.0`).
 4. Застосування маніфестів: `kubectl apply -f k8s/` (namespace → БД → веб → hostPath-поди).
 5. Очікування готовності: `kubectl rollout status`, `kubectl wait`.
 6. Доступ до додатку: `kubectl -n notes port-forward svc/web 8088:80` → `http://localhost:8088`
@@ -64,8 +69,8 @@ minikube addons enable metrics-server
 
 Усе це виконує один скрипт: `./deploy-k8s.sh up`.
 
-> **[Скріншот 3]** — виконання `./deploy-k8s.sh up`
-> **[Скріншот 4]** — додаток у браузері через port-forward
+![Рис. 3.3 — виконання `./deploy-k8s.sh up`](screenshots/LR3/03_up.png)
+![Рис. 3.4 — додаток у браузері через port-forward](screenshots/LR3/04_ui.png)
 
 ## 4. Налаштування взаємодії сервісів
 
@@ -73,50 +78,17 @@ minikube addons enable metrics-server
 - **emptyDir (середній рівень):** у поді `web` два контейнери монтують один том `shared-logs`; `web` пише `/logs/app.log`, `log-reader` читає його і виводить у свій журнал.
 - **hostPath (високий рівень):** поди `log-writer` і `log-reader` монтують директорію ноди `/tmp/notes-shared`; дані, записані одним подом, читаються іншим.
 
-Результат `./deploy-k8s.sh test`:
-```
-Тест 1: веб-под web-78964fc999-64s5j -> Service db (інший под)
-{"status":"created"}
-[{"created_at":"2026-12-03 23:33:59","id":1,"text":"note from k8s"}]
-Тест 2: emptyDir — sidecar log-reader бачить журнал контейнера web:
-[sidecar] 2026-12-03T23:33:59 web-78964fc999-64s5j POST /api/notes 'note from k8s'
-[sidecar] 2026-12-03T23:34:16 web-78964fc999-64s5j GET /api/notes
-Тест 3: hostPath — под log-reader читає те, що пише под log-writer:
-reader[log-reader] got: 2026-12-03 23:33:53 writer[log-writer] message #1
-reader[log-reader] got: 2026-12-03 23:33:58 writer[log-writer] message #2
-```
+Результат `./deploy-k8s.sh test` наведено на рис. 3.5.
 
-> **[Скріншот 5]** — `./deploy-k8s.sh test`
+![Рис. 3.5 — `./deploy-k8s.sh test`](screenshots/LR3/05_test.png)
 
 ## 5. Інформація щодо запущених сервісів (`./deploy-k8s.sh info`)
 
-```
-Запущені поди (notes):
-NAME                        READY   STATUS    IP          NODE
-log-reader                  1/1     Running   10.42.0.7   node
-log-writer                  1/1     Running   10.42.0.2   node
-postgres-64c7968489-ftvkv   1/1     Running   10.42.0.5   node
-web-59bdd4b5fc-8pf5w        2/2     Running   10.42.0.6   node
-web-59bdd4b5fc-gddb8        2/2     Running   10.42.0.4   node
-
-Запущені контейнери в кожному поді:
-postgres-64c7968489-ftvkv:  postgres(ready=true)
-web-59bdd4b5fc-8pf5w:       log-reader(ready=true) web(ready=true)
-...
-Сервіси:
-db     ClusterIP   10.43.45.72     5432/TCP
-web    NodePort    10.43.101.187   80:30080/TCP
-
-Фактичне споживання (kubectl top):
-POD                    NAME         CPU(cores)   MEMORY(bytes)
-web-59bdd4b5fc-8pf5w   web          1m           52Mi
-web-59bdd4b5fc-8pf5w   log-reader   1m           0Mi
-...
-```
+Результат наведено на рис. 3.6.
 Використані команди: `kubectl get pods -A` (усі поди), `kubectl get pods --field-selector=status.phase=Running` (запущені поди),
-`kubectl get pods -o jsonpath=...containerStatuses` (запущені контейнери), `kubectl top pods --containers` (ресурси).
+`kubectl get pods -o jsonpath=...containerStatuses` (запущені контейнери), `kubectl get pods -o custom-columns=...resources` (виділені ресурси: requests/limits), `kubectl top pods --containers` (фактичне споживання; потребує встановленого metrics-server — у minikube: `minikube addons enable metrics-server`).
 
-> **[Скріншот 6]** — `./deploy-k8s.sh info`
+![Рис. 3.6 — `./deploy-k8s.sh info`](screenshots/LR3/06_info.png)
 
 ## 6. Лістинг конфігурацій
 
@@ -363,8 +335,11 @@ build_and_load() {
         minikube image load "$IMAGE"
     elif command -v kind >/dev/null && kind get clusters 2>/dev/null | grep -q .; then
         kind load docker-image "$IMAGE" --name "$(kind get clusters | head -1)"
+    elif docker inspect desktop-control-plane >/dev/null 2>&1; then
+        log "   Kubernetes у Docker Desktop: імпортую образ у вузол desktop-control-plane"
+        docker save "$IMAGE" | docker exec -i desktop-control-plane ctr -n k8s.io images import -
     else
-        log "   minikube/kind не знайдено — вважаю, що кластер бачить локальні образи Docker (Docker Desktop)"
+        log "   minikube/kind не знайдено — вважаю, що кластер бачить локальні образи Docker"
     fi
 }
 
@@ -390,7 +365,7 @@ info() {
     echo; log "Ресурси (requests/limits):"
     $K get pods -o custom-columns='POD:.metadata.name,CPU_REQ:.spec.containers[*].resources.requests.cpu,MEM_REQ:.spec.containers[*].resources.requests.memory,CPU_LIM:.spec.containers[*].resources.limits.cpu,MEM_LIM:.spec.containers[*].resources.limits.memory'
     echo; log "Фактичне споживання (kubectl top, потрібен metrics-server):"
-    $K top pods --containers 2>/dev/null || echo "   metrics-server не встановлено (minikube addons enable metrics-server)"
+    $K top pods --containers 2>/dev/null || echo "   metrics-server не встановлено (для minikube: minikube addons enable metrics-server)"
 }
 
 test_all() {
@@ -459,11 +434,11 @@ jobs:
 
 Успішний запуск: https://github.com/luengo336/unix-admin-labs/actions/runs/47229274307
 
-> **[Скріншот 7]** — вкладка Actions на GitHub з успішним запуском
+![Рис. 3.7 — вкладка Actions на GitHub з успішним запуском](screenshots/LR3/07_actions.png)
 
 ## Висновки
 
-Встановлено Docker, kubectl та minikube. Веб-додаток і БД розгорнуто в кластері Kubernetes у різних
+Налаштовано Docker Desktop з вбудованим Kubernetes та kubectl. Веб-додаток і БД розгорнуто в кластері Kubernetes у різних
 подах; налаштовано обмін даними між контейнерами одного поду (emptyDir), між подами на ноді
 (hostPath) та взаємодію сервісів через Service. Розгортання автоматизовано скриптом і CI/CD-конвеєром
 GitHub Actions. Посилання на GitHub: https://github.com/luengo336/unix-admin-labs.

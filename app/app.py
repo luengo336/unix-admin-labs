@@ -22,6 +22,7 @@ from datetime import datetime
 from flask import Flask, jsonify, redirect, render_template_string, request
 
 app = Flask(__name__)
+app.json.ensure_ascii = False  # кирилиця в JSON без \uXXXX
 
 DB_HOST = os.getenv("DB_HOST")
 DB_PORT = int(os.getenv("DB_PORT", "5432"))

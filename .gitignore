@@ -4,3 +4,4 @@ __pycache__/
 venv/
 .venv-host/
 LR1/long_names_*.txt
+LR1/result*.txt

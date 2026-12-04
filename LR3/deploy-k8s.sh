@@ -30,8 +30,11 @@ build_and_load() {
         minikube image load "$IMAGE"
     elif command -v kind >/dev/null && kind get clusters 2>/dev/null | grep -q .; then
         kind load docker-image "$IMAGE" --name "$(kind get clusters | head -1)"
+    elif docker inspect desktop-control-plane >/dev/null 2>&1; then
+        log "   Kubernetes у Docker Desktop: імпортую образ у вузол desktop-control-plane"
+        docker save "$IMAGE" | docker exec -i desktop-control-plane ctr -n k8s.io images import -
     else
-        log "   minikube/kind не знайдено — вважаю, що кластер бачить локальні образи Docker (Docker Desktop)"
+        log "   minikube/kind не знайдено — вважаю, що кластер бачить локальні образи Docker"
     fi
 }
 
@@ -57,7 +60,7 @@ info() {
     echo; log "Ресурси (requests/limits):"
     $K get pods -o custom-columns='POD:.metadata.name,CPU_REQ:.spec.containers[*].resources.requests.cpu,MEM_REQ:.spec.containers[*].resources.requests.memory,CPU_LIM:.spec.containers[*].resources.limits.cpu,MEM_LIM:.spec.containers[*].resources.limits.memory'
     echo; log "Фактичне споживання (kubectl top, потрібен metrics-server):"
-    $K top pods --containers 2>/dev/null || echo "   metrics-server не встановлено (minikube addons enable metrics-server)"
+    $K top pods --containers 2>/dev/null || echo "   metrics-server не встановлено (для minikube: minikube addons enable metrics-server)"
 }
 
 test_all() {

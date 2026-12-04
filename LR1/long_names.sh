@@ -68,4 +68,9 @@ unset IFS
     echo "Знайдено файлів: $COUNT"
 } | tee "$OUT"
 
+# PIPESTATUS[1] — код завершення tee: перевіряємо, що файл справді записано
+if [ "${PIPESTATUS[1]}" -ne 0 ]; then
+    echo "Помилка: не вдалося записати файл '$OUT'" >&2
+    exit 4
+fi
 echo "Результат також збережено у файл: $(realpath "$OUT" 2>/dev/null || echo "$OUT")"

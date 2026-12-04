@@ -55,6 +55,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
       PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"   # без запиту майстер-пароля (навчальний стенд)
     volumes:
       - ./pgadmin-servers.json:/pgadmin4/servers.json:ro   # сервер "notes-db" підключено автоматично
     ports:
